@@ -447,13 +447,17 @@ class MultipartUploadClientWrapper(MultipartUploadClient):
         """
         if sleep_interval <= 0:
             raise ValueError("sleep_interval must be greater than 0")
+        if max_wait_time is not None and max_wait_time < 0:
+            raise ValueError("max_wait_time must be non-negative")
 
-        start_time = time.time()
-        
+        start_time = time.monotonic()
+        last_error: typing.Optional[Exception] = None
+
         while True:
             try:
                 # Get chunk status
                 chunk_status = self.get_status(upload_id, request_options=request_options)
+                last_error = None
                 completed_chunks = 0
                 total_chunks = 0
                 failed_chunks = []
@@ -485,16 +489,21 @@ class MultipartUploadClientWrapper(MultipartUploadClient):
                 if completed_chunks == total_chunks:
                     return status
 
-                # Check timeout
-                if max_wait_time and (time.time() - start_time) > max_wait_time:
-                    raise UploadError(f"Upload timed out after {max_wait_time} seconds")
-
-                time.sleep(sleep_interval)
-
             except UploadError:
                 raise
             except Exception as e:
+                last_error = e
                 logger.warning(f"Error checking upload status: {e}")
+
+            # Check timeout (also after failed status checks)
+            if max_wait_time is not None:
+                elapsed = time.monotonic() - start_time
+                if elapsed >= max_wait_time:
+                    raise UploadError(
+                        f"Upload timed out after {max_wait_time} seconds"
+                    ) from last_error
+                time.sleep(min(sleep_interval, max_wait_time - elapsed))
+            else:
                 time.sleep(sleep_interval)
 
 
@@ -907,13 +916,17 @@ class AsyncMultipartUploadClientWrapper(AsyncMultipartUploadClient):
         """
         if sleep_interval <= 0:
             raise ValueError("sleep_interval must be greater than 0")
+        if max_wait_time is not None and max_wait_time < 0:
+            raise ValueError("max_wait_time must be non-negative")
 
-        start_time = time.time()
-        
+        start_time = time.monotonic()
+        last_error: typing.Optional[Exception] = None
+
         while True:
             try:
                 # Get chunk status
                 chunk_status = await self.get_status(upload_id, request_options=request_options)
+                last_error = None
                 completed_chunks = 0
                 total_chunks = 0
                 failed_chunks = []
@@ -945,14 +958,19 @@ class AsyncMultipartUploadClientWrapper(AsyncMultipartUploadClient):
                 if completed_chunks == total_chunks:
                     return status
 
-                # Check timeout
-                if max_wait_time and (time.time() - start_time) > max_wait_time:
-                    raise UploadError(f"Upload timed out after {max_wait_time} seconds")
-
-                await asyncio.sleep(sleep_interval)
-
             except UploadError:
                 raise
             except Exception as e:
+                last_error = e
                 logger.warning(f"Error checking upload status: {e}")
+
+            # Check timeout (also after failed status checks)
+            if max_wait_time is not None:
+                elapsed = time.monotonic() - start_time
+                if elapsed >= max_wait_time:
+                    raise UploadError(
+                        f"Upload timed out after {max_wait_time} seconds"
+                    ) from last_error
+                await asyncio.sleep(min(sleep_interval, max_wait_time - elapsed))
+            else:
                 await asyncio.sleep(sleep_interval)
