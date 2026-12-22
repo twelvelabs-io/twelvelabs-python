@@ -181,7 +181,7 @@ class EmbedTasksClientWrapper(TasksClient):
         )
 
         completed_task = client.embed.tasks.wait_for_done(
-            task_id=task._id,
+            task_id=task.id,
             sleep_interval=10.0,
         )
         """
@@ -373,7 +373,7 @@ class AsyncEmbedTasksClientWrapper(AsyncTasksClient):
         )
 
         completed_task = await client.embed.tasks.wait_for_done(
-            task_id=task._id,
+            task_id=task.id,
             sleep_interval=10.0,
         )
         """
