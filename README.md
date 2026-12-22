@@ -6,7 +6,7 @@
 
 The TwelveLabs Python SDK provides a set of intuitive classes and methods that streamline platform interaction, minimizing the need for boilerplate code.
 
-> **Note**: The examples in this guide show only the required parameters. For the complete guides, see the [Search](https://docs.twelvelabs.io/docs/guides/search), [Analyze videos](https://docs.twelvelabs.io/docs/guides/analyze-videos), and [Create embeddings](https://docs.twelvelabs.io/docs/guides/create-embeddings) pages.
+> **Note**: The examples in this guide show only the required parameters. For the complete guides, see the [Search](https://docs.twelvelabs.io/docs/guides/search), [Analyze videos](https://docs.twelvelabs.io/docs/guides/analyze-videos-and-images), and [Create embeddings](https://docs.twelvelabs.io/docs/guides/create-embeddings) pages.
 
 # Prerequisites
 
@@ -22,7 +22,7 @@ Ensure that the following prerequisites are met before using the SDK:
     - **For this guide**: Files up to 4 GB.
     - **Model capabilities**: See the complete requirements for [Marengo](https://docs.twelvelabs.io/v1.3/docs/concepts/models/marengo#video-file-requirements) and [Pegasus](https://docs.twelvelabs.io/v1.3/docs/concepts/models/pegasus#video-file-requirements) for resolution, aspect ratio, and supported formats.
     
-    For upload size limits and processing modes, see the [Upload and processing methods](https://docs.twelvelabs.io/v1.3/docs/concepts/upload-methods) page.
+    For upload size limits and processing modes, see the [Upload and processing methods](https://docs.twelvelabs.io/docs/concepts/upload-methods) page.
 
 # Install the SDK
 
@@ -50,6 +50,21 @@ pip install twelvelabs
 # Use the SDK
 
 Upload your video, then follow the section for your task: search, analyze, or create embeddings. See [our documentation](https://docs.twelvelabs.io/docs) for the complete list of features the platform provides.
+
+## Migrating older Python examples
+
+For new integrations, follow [Upload a video](#upload-a-video) and [Search](#search) below. If you're adapting an older example that uses indexing tasks, use `client.tasks` (plural) and pass the file as `video_file`. Call `wait_for_done` on the client and read the final status from its return value.
+
+```py
+with open("<PATH_TO_VIDEO_FILE>", "rb") as video_file:
+    task = client.tasks.create(index_id="<INDEX_ID>", video_file=video_file)
+
+completed_task = client.tasks.wait_for_done(task_id=task.id, sleep_interval=30)
+if completed_task.status == "failed":
+    raise RuntimeError(f"Indexing failed for task {task.id}")
+```
+
+For Marengo 3.0 clip results, use `clip.rank` to order matches (1 is best). Rank is relative to the query, so it cannot replace a `clip.score` threshold or a `clip.confidence` filter directly. Use `clip.transcription` for spoken text when available.
 
 ## Upload a video
 

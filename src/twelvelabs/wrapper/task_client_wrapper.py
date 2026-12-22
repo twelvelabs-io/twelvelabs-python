@@ -150,7 +150,7 @@ class TaskClientWrapper(TasksClient):
         )
         task = client.tasks.create(index_id="index_id", video_url="https://example.com/video.mp4")
         completed_task = client.tasks.wait_for_done(
-            task_id=task._id,
+            task_id=task.id,
             sleep_interval=10.0,
             callback=lambda task: print(f"Current status: {task.status}")
         )
@@ -335,7 +335,7 @@ class AsyncTaskClientWrapper(AsyncTasksClient):
         async def main() -> None:
             task = await client.tasks.create(index_id="index_id", video_url="https://example.com/video.mp4")
             completed_task = await client.tasks.wait_for_done(
-                task_id=task._id,
+                task_id=task.id,
                 sleep_interval=10.0,
                 callback=status_callback
             )
